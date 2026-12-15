@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-649
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.itonamiekycamlverification.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-649")
+  (:iri-base "https://itonami.cloud/ns/itonami-ekyc-aml-verification#")
+
+  (class :itonami-ekyc-aml-verification/VerificationCase
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/caseId :itonami-ekyc-aml-verification/subjectName :itonami-ekyc-aml-verification/documentType :itonami-ekyc-aml-verification/submittedAt :itonami-ekyc-aml-verification/currentPhase :itonami-ekyc-aml-verification/isEscalated])
+    (:invariant "Sanctions hard gate, liveness-required gate, and accreditation-claim gate are absolute; no downstream action may override a triggered hard g")
+    (:meaning "governor"))
+
+  (class :itonami-ekyc-aml-verification/DocumentRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/documentId :itonami-ekyc-aml-verification/mrzDecoded :itonami-ekyc-aml-verification/checksumValid :itonami-ekyc-aml-verification/issuingCountry :itonami-ekyc-aml-verification/documentNumber :itonami-ekyc-aml-verification/processedAt])
+    (:invariant "Each phase transition must be recorded as an append-only AuditLedgerEntry before the case advances; no phase may be skipped or replayed out")
+    (:meaning "orchestrator"))
+
+  (class :itonami-ekyc-aml-verification/BiometricProfile
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/profileId :itonami-ekyc-aml-verification/livenessResult :itonami-ekyc-aml-verification/faceMatchScore :itonami-ekyc-aml-verification/livenessEngine :itonami-ekyc-aml-verification/faceMatchEngine :itonami-ekyc-aml-verification/capturedAt])
+    (:invariant "A DocumentRecord with checksumValid=false must not proceed to biometric or watchlist phases; MRZ decode failure blocks the entire downstream")
+    (:meaning "validator"))
+
+  (class :itonami-ekyc-aml-verification/WatchlistScreening
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/screeningId :itonami-ekyc-aml-verification/ofacMatch :itonami-ekyc-aml-verification/unListMatch :itonami-ekyc-aml-verification/pepFlag :itonami-ekyc-aml-verification/screeningEngine :itonami-ekyc-aml-verification/screenedAt])
+    (:invariant "Liveness result of 'fail' or 'review' must trigger governor escalation; a livenessResult of 'pass' is a prerequisite for governor approval.")
+    (:meaning "validator"))
+
+  (class :itonami-ekyc-aml-verification/GovernorAdjudication
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/adjudicationId :itonami-ekyc-aml-verification/sanctionsHardGate :itonami-ekyc-aml-verification/livenessRequiredGate :itonami-ekyc-aml-verification/accreditationClaimGate :itonami-ekyc-aml-verification/confidenceFloorBreached :itonami-ekyc-aml-verification/adjudicationVerdict])
+    (:invariant "Any ofacMatch=true or unListMatch=true on a WatchlistScreening must immediately set isEscalated=true on the parent VerificationCase and bloc")
+    (:meaning "validator"))
+
+  (class :itonami-ekyc-aml-verification/AuditLedgerEntry
+    (:extends [:kotoba/Resource])
+    (:implements [:itonami-ekyc-aml-verification/DomainGovernedArtifact])
+    (:primary-key :itonami-ekyc-aml-verification/entityId)
+    (:required [:itonami-ekyc-aml-verification/entityId :itonami-ekyc-aml-verification/ledgerEntryId :itonami-ekyc-aml-verification/caseId :itonami-ekyc-aml-verification/eventType :itonami-ekyc-aml-verification/actorId :itonami-ekyc-aml-verification/eventTimestamp :itonami-ekyc-aml-verification/payloadHash])
+    (:invariant "AuditLedgerEntry records are append-only; no existing entry may be modified or deleted, and payloadHash must be verified on every read to de")
+    (:meaning "governor"))
+
+  (relation :itonami-ekyc-aml-verification/caseDocumentRecord
+    (:from :itonami-ekyc-aml-verification/VerificationCase)
+    (:to :itonami-ekyc-aml-verification/DocumentRecord)
+    (:foreign-key :itonami-ekyc-aml-verification/entityId))
+
+  (relation :itonami-ekyc-aml-verification/caseBiometricProfile
+    (:from :itonami-ekyc-aml-verification/VerificationCase)
+    (:to :itonami-ekyc-aml-verification/BiometricProfile)
+    (:foreign-key :itonami-ekyc-aml-verification/entityId))
+
+  (relation :itonami-ekyc-aml-verification/caseWatchlistScreening
+    (:from :itonami-ekyc-aml-verification/VerificationCase)
+    (:to :itonami-ekyc-aml-verification/WatchlistScreening)
+    (:foreign-key :itonami-ekyc-aml-verification/entityId))
+
+  (relation :itonami-ekyc-aml-verification/caseGovernorAdjudication
+    (:from :itonami-ekyc-aml-verification/VerificationCase)
+    (:to :itonami-ekyc-aml-verification/GovernorAdjudication)
+    (:foreign-key :itonami-ekyc-aml-verification/entityId))
+
+  (relation :itonami-ekyc-aml-verification/caseAuditLedgerEntry
+    (:from :itonami-ekyc-aml-verification/VerificationCase)
+    (:to :itonami-ekyc-aml-verification/AuditLedgerEntry)
+    (:foreign-key :itonami-ekyc-aml-verification/entityId))
+
+  (action :itonami-ekyc-aml-verification/initiate-verification-case
+    (:target :itonami-ekyc-aml-verification/VerificationCase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new verification case from a submitted identity document, initializing the StateGraph at the intake phase."))
+
+  (action :itonami-ekyc-aml-verification/advance-verification-phase
+    (:target :itonami-ekyc-aml-verification/VerificationCase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Transition the verification case to the next phase in the StateGraph pipeline (mrz, liveness, face-match, watchlist, governor, approval, complete)."))
+
+  (action :itonami-ekyc-aml-verification/submit-governor-adjudication
+    (:target :itonami-ekyc-aml-verification/GovernorAdjudication)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Record the VerificationGovernor policy evaluation result including sanctions-hard-gate, liveness-required-gate, and accreditation-claim-gate outcomes."))
+
+  (action :itonami-ekyc-aml-verification/approve-escalated-case
+    (:target :itonami-ekyc-aml-verification/VerificationCase)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Human-in-the-loop approval of a case that was escalated by the governor due to confidence floor breach or PEP flag."))
+
+  (action :itonami-ekyc-aml-verification/append-audit-ledger-entry
+    (:target :itonami-ekyc-aml-verification/AuditLedgerEntry)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Append an immutable entry to the audit ledger recording a state transition, engine result, or human decision."))
+
+)
