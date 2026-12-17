@@ -1,7 +1,7 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { VerificationCase } from './VerificationCase.js';
+import type { Isic649SchemeEntry } from './Isic649SchemeEntry.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -15,27 +15,34 @@ import type {
   SingleLinkAccessor as $SingleLinkAccessor,
 } from '@osdk/client';
 
-export namespace WatchlistScreening {
+export namespace Isic649Receipt {
   export type PropertyKeys =
+    | 'canonicalTargetId'
     | 'createdAt'
     | 'egressPermitted'
-    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'ofacMatch'
-    | 'pepFlag'
-    | 'screenedAt'
-    | 'screeningEngine'
-    | 'screeningId'
-    | 'unListMatch'
+    | 'ontologyVerificationState'
+    | 'receiptId'
+    | 'repositoryAnchorId'
+    | 'rootCid'
+    | 'schemeEntryId'
+    | 'storageBackend'
     | 'updatedAt'
-    | 'validationDigest';
+    | 'validationDigest'
+    | 'verifiedAt';
 
   export interface Links {
-    readonly parentCase: $SingleLinkAccessor<VerificationCase>;
+    readonly schemeEntry: $SingleLinkAccessor<Isic649SchemeEntry>;
   }
 
   export interface Props {
+    /**
+     *   property status: active
+     *
+     *   display name: 'CanonicalTargetId'
+     */
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -51,12 +58,6 @@ export namespace WatchlistScreening {
     /**
      *   property status: active
      *
-     *   display name: 'EntityId'
-     */
-    readonly entityId: $PropType['string'];
-    /**
-     *   property status: active
-     *
      *   display name: 'ExecutionMode'
      */
     readonly executionMode: $PropType['string'] | undefined;
@@ -69,39 +70,39 @@ export namespace WatchlistScreening {
     /**
      *   property status: active
      *
-     *   display name: 'OfacMatch'
+     *   display name: 'OntologyVerificationState'
      */
-    readonly ofacMatch: $PropType['boolean'] | undefined;
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'PepFlag'
+     *   display name: 'ReceiptId'
      */
-    readonly pepFlag: $PropType['boolean'] | undefined;
+    readonly receiptId: $PropType['string'];
     /**
      *   property status: active
      *
-     *   display name: 'ScreenedAt'
+     *   display name: 'RepositoryAnchorId'
      */
-    readonly screenedAt: $PropType['timestamp'] | undefined;
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'ScreeningEngine'
+     *   display name: 'RootCid'
      */
-    readonly screeningEngine: $PropType['string'] | undefined;
+    readonly rootCid: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'ScreeningId'
+     *   display name: 'SchemeEntryId'
      */
-    readonly screeningId: $PropType['string'] | undefined;
+    readonly schemeEntryId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'UnListMatch'
+     *   display name: 'StorageBackend'
      */
-    readonly unListMatch: $PropType['boolean'] | undefined;
+    readonly storageBackend: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -114,38 +115,44 @@ export namespace WatchlistScreening {
      *   display name: 'ValidationDigest'
      */
     readonly validationDigest: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'VerifiedAt'
+     */
+    readonly verifiedAt: $PropType['timestamp'] | undefined;
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<WatchlistScreening, WatchlistScreening.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Isic649Receipt, Isic649Receipt.ObjectSet> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof WatchlistScreening.Props = keyof WatchlistScreening.Props,
-  > = $Osdk.Instance<WatchlistScreening, OPTIONS, K>;
+    K extends keyof Isic649Receipt.Props = keyof Isic649Receipt.Props,
+  > = $Osdk.Instance<Isic649Receipt, OPTIONS, K>;
 
   /** @deprecated use OsdkInstance */
   export type OsdkObject<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof WatchlistScreening.Props = keyof WatchlistScreening.Props,
+    K extends keyof Isic649Receipt.Props = keyof Isic649Receipt.Props,
   > = OsdkInstance<OPTIONS, K>;
 }
 
-export interface WatchlistScreening extends $ObjectTypeDefinition {
+export interface Isic649Receipt extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
-  apiName: 'WatchlistScreening';
-  primaryKeyApiName: 'entityId';
+  apiName: 'Isic649Receipt';
+  primaryKeyApiName: 'receiptId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
-    objectSet: WatchlistScreening.ObjectSet;
-    props: WatchlistScreening.Props;
-    linksType: WatchlistScreening.Links;
-    strictProps: WatchlistScreening.StrictProps;
-    requiredProps: 'entityId';
-    apiName: 'WatchlistScreening';
-    description: 'Sanctions and watchlist screening result against OFAC SDN and UN Consolidated List.';
-    displayName: 'Watchlist Screening';
+    objectSet: Isic649Receipt.ObjectSet;
+    props: Isic649Receipt.Props;
+    linksType: Isic649Receipt.Links;
+    strictProps: Isic649Receipt.StrictProps;
+    requiredProps: 'receiptId';
+    apiName: 'Isic649Receipt';
+    description: 'Content-addressed CARv2 / B2 persistence receipt for ISIC-649.';
+    displayName: 'ISIC-649 Yataverse Receipt';
     icon: {
       type: 'blueprint';
       color: '#2D72D2';
@@ -153,18 +160,24 @@ export interface WatchlistScreening extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      parentCase: $ObjectMetadata.Link<VerificationCase, false>;
+      schemeEntry: $ObjectMetadata.Link<Isic649SchemeEntry, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'receiptId';
     primaryKeyType: 'string';
     properties: {
+      /**
+       *   property status: active
+       *
+       *   display name: 'CanonicalTargetId'
+       */
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -180,12 +193,6 @@ export interface WatchlistScreening extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EntityId'
-       */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'ExecutionMode'
        */
       executionMode: $PropertyDef<'string', 'nullable', 'single'>;
@@ -198,39 +205,39 @@ export interface WatchlistScreening extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'OfacMatch'
+       *   display name: 'OntologyVerificationState'
        */
-      ofacMatch: $PropertyDef<'boolean', 'nullable', 'single'>;
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'PepFlag'
+       *   display name: 'ReceiptId'
        */
-      pepFlag: $PropertyDef<'boolean', 'nullable', 'single'>;
+      receiptId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ScreenedAt'
+       *   display name: 'RepositoryAnchorId'
        */
-      screenedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ScreeningEngine'
+       *   display name: 'RootCid'
        */
-      screeningEngine: $PropertyDef<'string', 'nullable', 'single'>;
+      rootCid: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ScreeningId'
+       *   display name: 'SchemeEntryId'
        */
-      screeningId: $PropertyDef<'string', 'nullable', 'single'>;
+      schemeEntryId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'UnListMatch'
+       *   display name: 'StorageBackend'
        */
-      unListMatch: $PropertyDef<'boolean', 'nullable', 'single'>;
+      storageBackend: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -243,22 +250,28 @@ export interface WatchlistScreening extends $ObjectTypeDefinition {
        *   display name: 'ValidationDigest'
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'VerifiedAt'
+       */
+      verifiedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
     };
-    rid: 'ri.WatchlistScreening';
+    rid: 'ri.Isic649Receipt';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'receiptId';
     type: 'object';
     visibility: undefined;
   };
 }
 
-export const WatchlistScreening = {
+export const Isic649Receipt = {
   type: 'object',
-  apiName: 'WatchlistScreening',
+  apiName: 'Isic649Receipt',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'receiptId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
-    rid: 'ri.WatchlistScreening',
+    rid: 'ri.Isic649Receipt',
   },
-} satisfies WatchlistScreening & { internalDoNotUseMetadata: { rid: string } } as WatchlistScreening;
+} satisfies Isic649Receipt & { internalDoNotUseMetadata: { rid: string } } as Isic649Receipt;

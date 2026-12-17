@@ -1,5 +1,3 @@
-export { advanceVerificationPhase } from './actions/advanceVerificationPhase.js';
-export { appendAuditLedgerEntry } from './actions/appendAuditLedgerEntry.js';
-export { approveEscalatedCase } from './actions/approveEscalatedCase.js';
-export { initiateVerificationCase } from './actions/initiateVerificationCase.js';
-export { submitGovernorAdjudication } from './actions/submitGovernorAdjudication.js';
+export { confirmTaxonomyScheme } from './actions/confirmTaxonomyScheme.js';
+export { recordCrosswalkEdge } from './actions/recordCrosswalkEdge.js';
+export { registerConceptNode } from './actions/registerConceptNode.js';
