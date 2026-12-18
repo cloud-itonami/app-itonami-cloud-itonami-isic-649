@@ -1,11 +1,7 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { DocumentRecord } from './DocumentRecord.js';
-import type { BiometricProfile } from './BiometricProfile.js';
-import type { WatchlistScreening } from './WatchlistScreening.js';
-import type { GovernorAdjudication } from './GovernorAdjudication.js';
-import type { AuditLedgerEntry } from './AuditLedgerEntry.js';
+import type { Isic649ConceptNode } from './Isic649ConceptNode.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -19,37 +15,40 @@ import type {
   SingleLinkAccessor as $SingleLinkAccessor,
 } from '@osdk/client';
 
-export namespace VerificationCase {
+export namespace Isic649CrosswalkEdge {
   export type PropertyKeys =
-    | 'caseId'
+    | 'canonicalTargetId'
+    | 'conceptNodeId'
     | 'createdAt'
-    | 'currentPhase'
-    | 'documentType'
+    | 'crosswalkEdgeId'
     | 'egressPermitted'
-    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'isEscalated'
-    | 'subjectName'
-    | 'submittedAt'
+    | 'mappingRelation'
+    | 'ontologyVerificationState'
+    | 'repositoryAnchorId'
+    | 'targetConceptCode'
+    | 'targetSchemeCode'
     | 'updatedAt'
     | 'validationDigest';
 
   export interface Links {
-    readonly auditLedgerEntries: AuditLedgerEntry.ObjectSet;
-    readonly biometricProfiles: BiometricProfile.ObjectSet;
-    readonly documentRecords: DocumentRecord.ObjectSet;
-    readonly governorAdjudications: GovernorAdjudication.ObjectSet;
-    readonly watchlistScreenings: WatchlistScreening.ObjectSet;
+    readonly sourceConcept: $SingleLinkAccessor<Isic649ConceptNode>;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'CaseId'
+     *   display name: 'CanonicalTargetId'
      */
-    readonly caseId: $PropType['string'] | undefined;
+    readonly canonicalTargetId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'ConceptNodeId'
+     */
+    readonly conceptNodeId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -59,27 +58,15 @@ export namespace VerificationCase {
     /**
      *   property status: active
      *
-     *   display name: 'CurrentPhase'
+     *   display name: 'CrosswalkEdgeId'
      */
-    readonly currentPhase: $PropType['string'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'DocumentType'
-     */
-    readonly documentType: $PropType['string'] | undefined;
+    readonly crosswalkEdgeId: $PropType['string'];
     /**
      *   property status: active
      *
      *   display name: 'EgressPermitted'
      */
     readonly egressPermitted: $PropType['boolean'] | undefined;
-    /**
-     *   property status: active
-     *
-     *   display name: 'EntityId'
-     */
-    readonly entityId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -95,21 +82,33 @@ export namespace VerificationCase {
     /**
      *   property status: active
      *
-     *   display name: 'IsEscalated'
+     *   display name: 'MappingRelation'
      */
-    readonly isEscalated: $PropType['boolean'] | undefined;
+    readonly mappingRelation: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'SubjectName'
+     *   display name: 'OntologyVerificationState'
      */
-    readonly subjectName: $PropType['string'] | undefined;
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'SubmittedAt'
+     *   display name: 'RepositoryAnchorId'
      */
-    readonly submittedAt: $PropType['timestamp'] | undefined;
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'TargetConceptCode'
+     */
+    readonly targetConceptCode: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'TargetSchemeCode'
+     */
+    readonly targetSchemeCode: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -125,35 +124,35 @@ export namespace VerificationCase {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<VerificationCase, VerificationCase.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Isic649CrosswalkEdge, Isic649CrosswalkEdge.ObjectSet> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof VerificationCase.Props = keyof VerificationCase.Props,
-  > = $Osdk.Instance<VerificationCase, OPTIONS, K>;
+    K extends keyof Isic649CrosswalkEdge.Props = keyof Isic649CrosswalkEdge.Props,
+  > = $Osdk.Instance<Isic649CrosswalkEdge, OPTIONS, K>;
 
   /** @deprecated use OsdkInstance */
   export type OsdkObject<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof VerificationCase.Props = keyof VerificationCase.Props,
+    K extends keyof Isic649CrosswalkEdge.Props = keyof Isic649CrosswalkEdge.Props,
   > = OsdkInstance<OPTIONS, K>;
 }
 
-export interface VerificationCase extends $ObjectTypeDefinition {
+export interface Isic649CrosswalkEdge extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
-  apiName: 'VerificationCase';
-  primaryKeyApiName: 'entityId';
+  apiName: 'Isic649CrosswalkEdge';
+  primaryKeyApiName: 'crosswalkEdgeId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
-    objectSet: VerificationCase.ObjectSet;
-    props: VerificationCase.Props;
-    linksType: VerificationCase.Links;
-    strictProps: VerificationCase.StrictProps;
-    requiredProps: 'entityId';
-    apiName: 'VerificationCase';
-    description: 'A single identity-verification request that traverses the full StateGraph pipeline from document intake through governor adjudication.';
-    displayName: 'Verification Case';
+    objectSet: Isic649CrosswalkEdge.ObjectSet;
+    props: Isic649CrosswalkEdge.Props;
+    linksType: Isic649CrosswalkEdge.Links;
+    strictProps: Isic649CrosswalkEdge.StrictProps;
+    requiredProps: 'crosswalkEdgeId';
+    apiName: 'Isic649CrosswalkEdge';
+    description: 'Deterministic typed crosswalk link connecting ISIC-649 concepts to external registries.';
+    displayName: 'ISIC-649 Crosswalk Edge';
     icon: {
       type: 'blueprint';
       color: '#2D72D2';
@@ -161,28 +160,30 @@ export interface VerificationCase extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      auditLedgerEntries: $ObjectMetadata.Link<AuditLedgerEntry, true>;
-      biometricProfiles: $ObjectMetadata.Link<BiometricProfile, true>;
-      documentRecords: $ObjectMetadata.Link<DocumentRecord, true>;
-      governorAdjudications: $ObjectMetadata.Link<GovernorAdjudication, true>;
-      watchlistScreenings: $ObjectMetadata.Link<WatchlistScreening, true>;
+      sourceConcept: $ObjectMetadata.Link<Isic649ConceptNode, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'crosswalkEdgeId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'CaseId'
+       *   display name: 'CanonicalTargetId'
        */
-      caseId: $PropertyDef<'string', 'nullable', 'single'>;
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'ConceptNodeId'
+       */
+      conceptNodeId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -192,27 +193,15 @@ export interface VerificationCase extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'CurrentPhase'
+       *   display name: 'CrosswalkEdgeId'
        */
-      currentPhase: $PropertyDef<'string', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'DocumentType'
-       */
-      documentType: $PropertyDef<'string', 'nullable', 'single'>;
+      crosswalkEdgeId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
        *   display name: 'EgressPermitted'
        */
       egressPermitted: $PropertyDef<'boolean', 'nullable', 'single'>;
-      /**
-       *   property status: active
-       *
-       *   display name: 'EntityId'
-       */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -228,21 +217,33 @@ export interface VerificationCase extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'IsEscalated'
+       *   display name: 'MappingRelation'
        */
-      isEscalated: $PropertyDef<'boolean', 'nullable', 'single'>;
+      mappingRelation: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'SubjectName'
+       *   display name: 'OntologyVerificationState'
        */
-      subjectName: $PropertyDef<'string', 'nullable', 'single'>;
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'SubmittedAt'
+       *   display name: 'RepositoryAnchorId'
        */
-      submittedAt: $PropertyDef<'timestamp', 'nullable', 'single'>;
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'TargetConceptCode'
+       */
+      targetConceptCode: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'TargetSchemeCode'
+       */
+      targetSchemeCode: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -256,21 +257,21 @@ export interface VerificationCase extends $ObjectTypeDefinition {
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
-    rid: 'ri.VerificationCase';
+    rid: 'ri.Isic649CrosswalkEdge';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'crosswalkEdgeId';
     type: 'object';
     visibility: undefined;
   };
 }
 
-export const VerificationCase = {
+export const Isic649CrosswalkEdge = {
   type: 'object',
-  apiName: 'VerificationCase',
+  apiName: 'Isic649CrosswalkEdge',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'crosswalkEdgeId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
-    rid: 'ri.VerificationCase',
+    rid: 'ri.Isic649CrosswalkEdge',
   },
-} satisfies VerificationCase & { internalDoNotUseMetadata: { rid: string } } as VerificationCase;
+} satisfies Isic649CrosswalkEdge & { internalDoNotUseMetadata: { rid: string } } as Isic649CrosswalkEdge;

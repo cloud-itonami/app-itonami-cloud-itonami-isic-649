@@ -1,7 +1,8 @@
 import type { PropertyDef as $PropertyDef } from '@osdk/client';
 import { $osdkMetadata } from '../../OntologyMetadata.js';
 import type { $ExpectedClientVersion } from '../../OntologyMetadata.js';
-import type { VerificationCase } from './VerificationCase.js';
+import type { Isic649SchemeEntry } from './Isic649SchemeEntry.js';
+import type { Isic649CrosswalkEdge } from './Isic649CrosswalkEdge.js';
 import type {
   PropertyKeys as $PropertyKeys,
   ObjectTypeDefinition as $ObjectTypeDefinition,
@@ -15,51 +16,54 @@ import type {
   SingleLinkAccessor as $SingleLinkAccessor,
 } from '@osdk/client';
 
-export namespace GovernorAdjudication {
+export namespace Isic649ConceptNode {
   export type PropertyKeys =
-    | 'accreditationClaimGate'
-    | 'adjudicationId'
-    | 'adjudicationVerdict'
-    | 'confidenceFloorBreached'
+    | 'canonicalLabel'
+    | 'canonicalTargetId'
+    | 'classificationCode'
+    | 'conceptNodeId'
     | 'createdAt'
     | 'egressPermitted'
-    | 'entityId'
     | 'executionMode'
     | 'governanceStatus'
-    | 'livenessRequiredGate'
-    | 'sanctionsHardGate'
+    | 'hierarchyDepth'
+    | 'ontologyVerificationState'
+    | 'parentConceptCode'
+    | 'repositoryAnchorId'
+    | 'schemeEntryId'
     | 'updatedAt'
     | 'validationDigest';
 
   export interface Links {
-    readonly parentCase: $SingleLinkAccessor<VerificationCase>;
+    readonly crosswalkEdges: Isic649CrosswalkEdge.ObjectSet;
+    readonly schemeEntry: $SingleLinkAccessor<Isic649SchemeEntry>;
   }
 
   export interface Props {
     /**
      *   property status: active
      *
-     *   display name: 'AccreditationClaimGate'
+     *   display name: 'CanonicalLabel'
      */
-    readonly accreditationClaimGate: $PropType['boolean'] | undefined;
+    readonly canonicalLabel: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'AdjudicationId'
+     *   display name: 'CanonicalTargetId'
      */
-    readonly adjudicationId: $PropType['string'] | undefined;
+    readonly canonicalTargetId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'AdjudicationVerdict'
+     *   display name: 'ClassificationCode'
      */
-    readonly adjudicationVerdict: $PropType['string'] | undefined;
+    readonly classificationCode: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'ConfidenceFloorBreached'
+     *   display name: 'ConceptNodeId'
      */
-    readonly confidenceFloorBreached: $PropType['boolean'] | undefined;
+    readonly conceptNodeId: $PropType['string'];
     /**
      *   property status: active
      *
@@ -75,12 +79,6 @@ export namespace GovernorAdjudication {
     /**
      *   property status: active
      *
-     *   display name: 'EntityId'
-     */
-    readonly entityId: $PropType['string'];
-    /**
-     *   property status: active
-     *
      *   display name: 'ExecutionMode'
      */
     readonly executionMode: $PropType['string'] | undefined;
@@ -93,15 +91,33 @@ export namespace GovernorAdjudication {
     /**
      *   property status: active
      *
-     *   display name: 'LivenessRequiredGate'
+     *   display name: 'HierarchyDepth'
      */
-    readonly livenessRequiredGate: $PropType['boolean'] | undefined;
+    readonly hierarchyDepth: $PropType['integer'] | undefined;
     /**
      *   property status: active
      *
-     *   display name: 'SanctionsHardGate'
+     *   display name: 'OntologyVerificationState'
      */
-    readonly sanctionsHardGate: $PropType['boolean'] | undefined;
+    readonly ontologyVerificationState: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'ParentConceptCode'
+     */
+    readonly parentConceptCode: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'RepositoryAnchorId'
+     */
+    readonly repositoryAnchorId: $PropType['string'] | undefined;
+    /**
+     *   property status: active
+     *
+     *   display name: 'SchemeEntryId'
+     */
+    readonly schemeEntryId: $PropType['string'] | undefined;
     /**
      *   property status: active
      *
@@ -117,35 +133,35 @@ export namespace GovernorAdjudication {
   }
   export type StrictProps = Props;
 
-  export interface ObjectSet extends $ObjectSet<GovernorAdjudication, GovernorAdjudication.ObjectSet> {}
+  export interface ObjectSet extends $ObjectSet<Isic649ConceptNode, Isic649ConceptNode.ObjectSet> {}
 
   export type OsdkInstance<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof GovernorAdjudication.Props = keyof GovernorAdjudication.Props,
-  > = $Osdk.Instance<GovernorAdjudication, OPTIONS, K>;
+    K extends keyof Isic649ConceptNode.Props = keyof Isic649ConceptNode.Props,
+  > = $Osdk.Instance<Isic649ConceptNode, OPTIONS, K>;
 
   /** @deprecated use OsdkInstance */
   export type OsdkObject<
     OPTIONS extends never | '$rid' = never,
-    K extends keyof GovernorAdjudication.Props = keyof GovernorAdjudication.Props,
+    K extends keyof Isic649ConceptNode.Props = keyof Isic649ConceptNode.Props,
   > = OsdkInstance<OPTIONS, K>;
 }
 
-export interface GovernorAdjudication extends $ObjectTypeDefinition {
+export interface Isic649ConceptNode extends $ObjectTypeDefinition {
   osdkMetadata: typeof $osdkMetadata;
   type: 'object';
-  apiName: 'GovernorAdjudication';
-  primaryKeyApiName: 'entityId';
+  apiName: 'Isic649ConceptNode';
+  primaryKeyApiName: 'conceptNodeId';
   primaryKeyType: 'string';
   __DefinitionMetadata?: {
-    objectSet: GovernorAdjudication.ObjectSet;
-    props: GovernorAdjudication.Props;
-    linksType: GovernorAdjudication.Links;
-    strictProps: GovernorAdjudication.StrictProps;
-    requiredProps: 'entityId';
-    apiName: 'GovernorAdjudication';
-    description: 'Result of the independent VerificationGovernor policy evaluation including hard gates and confidence floors.';
-    displayName: 'Governor Adjudication';
+    objectSet: Isic649ConceptNode.ObjectSet;
+    props: Isic649ConceptNode.Props;
+    linksType: Isic649ConceptNode.Links;
+    strictProps: Isic649ConceptNode.StrictProps;
+    requiredProps: 'conceptNodeId';
+    apiName: 'Isic649ConceptNode';
+    description: 'Deterministic classification node implementing oac.SangyoKeizaiBunrui.';
+    displayName: 'ISIC-649 Concept Node';
     icon: {
       type: 'blueprint';
       color: '#2D72D2';
@@ -153,42 +169,43 @@ export interface GovernorAdjudication extends $ObjectTypeDefinition {
     };
     implements: [];
     interfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     inverseInterfaceMap: {
-      DomainGovernedArtifact: {};
+      'gov.DomainGovernedArtifact': {};
     };
     links: {
-      parentCase: $ObjectMetadata.Link<VerificationCase, false>;
+      crosswalkEdges: $ObjectMetadata.Link<Isic649CrosswalkEdge, true>;
+      schemeEntry: $ObjectMetadata.Link<Isic649SchemeEntry, false>;
     };
     pluralDisplayName: '';
-    primaryKeyApiName: 'entityId';
+    primaryKeyApiName: 'conceptNodeId';
     primaryKeyType: 'string';
     properties: {
       /**
        *   property status: active
        *
-       *   display name: 'AccreditationClaimGate'
+       *   display name: 'CanonicalLabel'
        */
-      accreditationClaimGate: $PropertyDef<'boolean', 'nullable', 'single'>;
+      canonicalLabel: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'AdjudicationId'
+       *   display name: 'CanonicalTargetId'
        */
-      adjudicationId: $PropertyDef<'string', 'nullable', 'single'>;
+      canonicalTargetId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'AdjudicationVerdict'
+       *   display name: 'ClassificationCode'
        */
-      adjudicationVerdict: $PropertyDef<'string', 'nullable', 'single'>;
+      classificationCode: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'ConfidenceFloorBreached'
+       *   display name: 'ConceptNodeId'
        */
-      confidenceFloorBreached: $PropertyDef<'boolean', 'nullable', 'single'>;
+      conceptNodeId: $PropertyDef<'string', 'non-nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -204,12 +221,6 @@ export interface GovernorAdjudication extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'EntityId'
-       */
-      entityId: $PropertyDef<'string', 'non-nullable', 'single'>;
-      /**
-       *   property status: active
-       *
        *   display name: 'ExecutionMode'
        */
       executionMode: $PropertyDef<'string', 'nullable', 'single'>;
@@ -222,15 +233,33 @@ export interface GovernorAdjudication extends $ObjectTypeDefinition {
       /**
        *   property status: active
        *
-       *   display name: 'LivenessRequiredGate'
+       *   display name: 'HierarchyDepth'
        */
-      livenessRequiredGate: $PropertyDef<'boolean', 'nullable', 'single'>;
+      hierarchyDepth: $PropertyDef<'integer', 'nullable', 'single'>;
       /**
        *   property status: active
        *
-       *   display name: 'SanctionsHardGate'
+       *   display name: 'OntologyVerificationState'
        */
-      sanctionsHardGate: $PropertyDef<'boolean', 'nullable', 'single'>;
+      ontologyVerificationState: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'ParentConceptCode'
+       */
+      parentConceptCode: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'RepositoryAnchorId'
+       */
+      repositoryAnchorId: $PropertyDef<'string', 'nullable', 'single'>;
+      /**
+       *   property status: active
+       *
+       *   display name: 'SchemeEntryId'
+       */
+      schemeEntryId: $PropertyDef<'string', 'nullable', 'single'>;
       /**
        *   property status: active
        *
@@ -244,21 +273,21 @@ export interface GovernorAdjudication extends $ObjectTypeDefinition {
        */
       validationDigest: $PropertyDef<'string', 'nullable', 'single'>;
     };
-    rid: 'ri.GovernorAdjudication';
+    rid: 'ri.Isic649ConceptNode';
     status: 'ACTIVE';
-    titleProperty: 'entityId';
+    titleProperty: 'conceptNodeId';
     type: 'object';
     visibility: undefined;
   };
 }
 
-export const GovernorAdjudication = {
+export const Isic649ConceptNode = {
   type: 'object',
-  apiName: 'GovernorAdjudication',
+  apiName: 'Isic649ConceptNode',
   osdkMetadata: $osdkMetadata,
-  primaryKeyApiName: 'entityId',
+  primaryKeyApiName: 'conceptNodeId',
   primaryKeyType: 'string',
   internalDoNotUseMetadata: {
-    rid: 'ri.GovernorAdjudication',
+    rid: 'ri.Isic649ConceptNode',
   },
-} satisfies GovernorAdjudication & { internalDoNotUseMetadata: { rid: string } } as GovernorAdjudication;
+} satisfies Isic649ConceptNode & { internalDoNotUseMetadata: { rid: string } } as Isic649ConceptNode;
