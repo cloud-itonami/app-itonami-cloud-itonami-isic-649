@@ -29,8 +29,10 @@ Implemented:
   real Ed25519 key generation, real `did:key` derivation, real CACAO
   minting, atomic create-if-absent persistence. The seed is never returned to
   callers; its file is 0600 in a 0700 directory, and links, looser modes and
-  damaged files are refused. A deployment can inject its own `SeedStore`; no
-  keychain or kagitaba store is built here yet.
+  damaged files are refused. On macOS a new seed goes into the login keychain
+  (tested against a stand-in for `security`, not a real keychain); an existing
+  file stays in use. A deployment can inject its own `SeedStore`; no kagitaba
+  store is built here yet.
 - `docs/legal/data-handling.md` — explicit `[CONFIRM: ...]` markers for
   every unresolved legal/compliance question, mirroring `network-isekai`'s
   `legal/terms.md` convention.
