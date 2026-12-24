@@ -27,11 +27,15 @@ Implemented:
 - `kyc-actor.identity` — real CACAO/did:key self-mint (ported from
   `gftdcojp/cloud-itonami`'s `identity.clj`, ADR-2607141700), tested:
   real Ed25519 key generation, real `did:key` derivation, real CACAO
-  minting, atomic create-if-absent persistence.
+  minting, atomic create-if-absent persistence. The seed is never returned to
+  callers; its file is 0600 in a 0700 directory, and links, looser modes and
+  damaged files are refused. A deployment can inject its own `SeedStore`; no
+  keychain or kagitaba store is built here yet.
 - `docs/legal/data-handling.md` — explicit `[CONFIRM: ...]` markers for
   every unresolved legal/compliance question, mirroring `network-isekai`'s
   `legal/terms.md` convention.
-- 38 tests, 90 assertions, 0 failures. `clj-kondo`: 0 errors, 0 warnings.
+- 53 tests, 204 assertions, 0 failures (JVM, 2026-12-24). `clj-kondo` was not
+  rerun after that change.
   `kbb -M:dev:run` demo walks clean-auto-commit, sanctioned-hard-hold,
   and correction-request-escalate-then-approve scenarios successfully.
 

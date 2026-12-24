@@ -14,6 +14,7 @@
    because a single point of enforcement is one bug away from a silent
    regression."
   (:require [langgraph.graph :as g]
+            [kyc-actor.intake :as intake]
             [kyc-actor.store :as store]))
 
 (def disclosures
@@ -31,11 +32,14 @@
 
 (defn create-case!
   "POST /v1/cases equivalent. `subject` is {:subject/id ... :subject/name
-   ... (optional, self-declared)}."
+   ... (optional, self-declared)}. While real intake is frozen
+   (kyc-actor.intake) a real subject is refused and nothing is stored."
   [store id subject now-ms]
-  (let [case (store/new-case id subject {:created-at now-ms})]
-    (store/create-case! store case)
-    (respond {:ok true :case-id id :status (:case/status case)})))
+  (if (intake/refused? subject)
+    (respond {:ok false :case-id id :error :real-intake-frozen})
+    (let [case (store/new-case id subject {:created-at now-ms})]
+      (store/create-case! store case)
+      (respond {:ok true :case-id id :status (:case/status case)}))))
 
 (defn submit-evidence!
   "POST /v1/cases/{id}/evidence equivalent. Attaches an evidence reference
@@ -45,23 +49,18 @@
    `evidence-ref`/`content` mirror ekyc-native-provider.ports/
    IEvidenceFetcher's per-check content shape."
   [store id check evidence-ref content now-ms]
-  (let [updated (store/update-case! store id
-                  (fn [c]
-                    (when c
-                      (-> c
-                          (assoc-in [:case/evidence check] {:evidence-ref evidence-ref :content content})
-                          (assoc :case/updated-at now-ms)))))]
-    (respond {:ok (some? updated) :case-id id :check check})))
-
-(defn- case-evidence-request [store id]
   (let [c (store/case-by-id store id)
-        evidence (:case/evidence c)]
-    {:refs (into {} (map (fn [[k v]] [k (:evidence-ref v)])) evidence)
-     :content-by-ref (into {} (map (fn [[_ v]] [(:evidence-ref v) (:content v)])) evidence)}))
+        accepted? (and (some? c) (not (intake/refused? (:case/subject c))))]
+    (when accepted?
+      (store/update-case! store id
+        #(-> %
+             (assoc-in [:case/evidence check] {:evidence-ref evidence-ref :content content})
+             (assoc :case/updated-at now-ms))))
+    (respond {:ok accepted? :case-id id :check check})))
 
 (defn- run-op!
-  [actor store case-id op subject]
-  (let [request {:op op :case-id case-id :subject subject :evidence (case-evidence-request store case-id)}
+  [actor case-id op subject]
+  (let [request {:op op :case-id case-id :subject subject}
         res (g/run* actor {:request request :context {}} {:thread-id case-id})]
     (respond {:ok true :case-id case-id
               :status (if (= :interrupted (:status res)) :escalated (get-in res [:state :disposition]))
@@ -71,15 +70,15 @@
   "POST /v1/cases/{id}/verify equivalent — runs the case through the actor
    (kyc-actor.operation's compiled graph): verify → govern → decide →
    commit | hold | human-approval-pending."
-  [actor store case-id subject]
-  (run-op! actor store case-id :case/approve subject))
+  [actor _store case-id subject]
+  (run-op! actor case-id :case/approve subject))
 
 (defn dispute!
   "POST /v1/cases/{id}/dispute equivalent — files a correction/request,
    which always escalates to human review (kyc-actor.phase never puts
    :correction/request in any phase's :auto set, at any phase)."
-  [actor store case-id subject]
-  (run-op! actor store case-id :correction/request subject))
+  [actor _store case-id subject]
+  (run-op! actor case-id :correction/request subject))
 
 (defn resume-approval!
   "The human-reviewer resume half of request-verification!/dispute!'s

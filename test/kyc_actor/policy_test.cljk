@@ -2,8 +2,9 @@
   (:require [kotoba.test :refer [deftest is]]
             [kyc-actor.policy :as policy]))
 
-(def clean-approve-request {:op :case/approve :case-id "c1" :subject {:subject/id "x"}})
+(def clean-approve-request {:op :case/approve :case-id "c1" :subject {:subject/id "did:example:x"}})
 (def clean-proposal {:confidence 0.95 :watchlist-tier nil :liveness-status :verified
+                      :ekyc-status :verified :watchlist-stale? false
                       :pep? false :summary "verification checks passed"})
 
 (deftest clean-high-confidence-proposal-is-ok
@@ -26,7 +27,7 @@
     (is (true? (:hard? v)) "missing liveness-status entirely is also a hard block")))
 
 (deftest liveness-required-gate-does-not-apply-to-non-approve-ops
-  (let [v (policy/check {:op :case/status-check :case-id "c1" :subject {}}
+  (let [v (policy/check {:op :case/status-check :case-id "c1" :subject {:subject/id "did:example:x"}}
                          (assoc clean-proposal :liveness-status nil))]
     (is (false? (:hard? v)))))
 
@@ -50,7 +51,7 @@
     (is (true? (:escalate? v)))))
 
 (deftest correction-request-always-escalates-regardless-of-confidence
-  (let [v (policy/check {:op :correction/request :case-id "c1" :subject {}}
+  (let [v (policy/check {:op :correction/request :case-id "c1" :subject {:subject/id "did:example:x"}}
                          (assoc clean-proposal :confidence 0.99))]
     (is (true? (:escalate? v)))
     (is (true? (:correction? v)))))
@@ -59,3 +60,27 @@
   (let [v (policy/check clean-approve-request
                          (assoc clean-proposal :watchlist-tier :exact :liveness-status :review))]
     (is (= 2 (count (:violations v))))))
+
+(deftest stale-or-missing-screening-is-a-hold-that-nobody-can-override
+  (doseq [op [:case/approve :correction/request]
+          stale? [true nil]]
+    (let [v (policy/check (assoc clean-approve-request :op op) (assoc clean-proposal :watchlist-stale? stale?))]
+      (is (true? (:hard? v)) (pr-str op stale?))
+      (is (false? (:ok? v)))
+      (is (false? (:escalate? v)) "a human cannot approve around it")
+      (is (= [:watchlist-stale-gate] (mapv :rule (:violations v)))))))
+
+(deftest a-rejected-document-is-a-hold-and-an-unfinished-one-goes-to-a-human
+  (let [v (policy/check clean-approve-request (assoc clean-proposal :ekyc-status :rejected))]
+    (is (true? (:hard? v)))
+    (is (= [:document-rejected-gate] (mapv :rule (:violations v)))))
+  (doseq [status [:review nil]]
+    (let [v (policy/check clean-approve-request (assoc clean-proposal :ekyc-status status))]
+      (is (true? (:escalate? v)) (pr-str status))
+      (is (false? (:ok? v))))))
+
+(deftest a-real-subject-is-a-hold-while-legal-items-are-open
+  (doseq [subject [{:subject/id "did:web:someone.test"} {} nil]]
+    (is (= [:real-intake-frozen]
+           (mapv :rule (:violations (policy/check (assoc clean-approve-request :subject subject) clean-proposal))))
+        (pr-str subject))))

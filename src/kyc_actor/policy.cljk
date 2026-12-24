@@ -5,7 +5,11 @@
    DisclosureGovernor shape exactly (six checks, three HARD/un-overridable,
    three SOFT/always-escalate), domain-adapted for identity verification.
 
-   Three HARD violations (a human approver CANNOT override):
+   HARD violations (a human approver CANNOT override):
+     0. real-intake-frozen       — while docs/legal/data-handling.md has open
+                                    [CONFIRM] items, only the example subjects
+                                    in did:example: are processed
+                                    (kyc-actor.intake).
      1. sanctions-hard-gate      — a watchlist hit at :exact confidence
                                     NEVER auto-approves, regardless of who
                                     asks or how clean everything else looks.
@@ -26,18 +30,24 @@
                                     claiming otherwise is a policy violation
                                     in itself, independent of the
                                     verification outcome.
+     4. watchlist-stale-gate     — no approval on a sanctions list that is
+                                    out of date, or when no screening ran.
+     5. document-rejected-gate   — no approval when the document check
+                                    rejected the document.
 
    Three SOFT/always-escalate (a human decides):
-     4. confidence-floor                   — engine confidence below
-                                              threshold → escalate.
-     5. pep-flag-gate                      — PEP/government-official
+     6. confidence-floor                   — engine confidence below
+                                              threshold, or an identity check
+                                              that is not :verified → escalate.
+     7. pep-flag-gate                      — PEP/government-official
                                               subject → always escalate,
                                               even clean and high-confidence.
-     6. correction-request-always-escalates — a data-subject dispute/
+     8. correction-request-always-escalates — a data-subject dispute/
                                               re-verification request NEVER
                                               auto-resolves, at any
                                               confidence, any phase."
-  (:require [kotoba.lang.text :as str]))
+  (:require [kotoba.lang.text :as str]
+            [kyc-actor.intake :as intake]))
 
 (def confidence-floor 0.6)
 
@@ -69,6 +79,26 @@
       [{:rule :accreditation-claim-gate
         :detail "proposal text claims regulatory accreditation this actor does not hold"}])))
 
+;; Both write ops end in an approved case, so both gates hold for both.
+(def ^:private approving-ops #{:case/approve :correction/request})
+
+(defn- stale-watchlist-violations [{:keys [op]} proposal]
+  (when (and (contains? approving-ops op) (not (false? (:watchlist-stale? proposal))))
+    [{:rule :watchlist-stale-gate
+      :detail (if (:watchlist-stale? proposal)
+                "sanctions list is out of date -- refresh it and verify again"
+                "no sanctions screening result -- a subject name is needed")}]))
+
+(defn- document-violations [{:keys [op]} proposal]
+  (when (and (contains? approving-ops op) (= :rejected (:ekyc-status proposal)))
+    [{:rule :document-rejected-gate
+      :detail "the document check rejected the document"}]))
+
+(defn- intake-violations [{:keys [op subject]}]
+  (when (and (contains? approving-ops op) (intake/refused? subject))
+    [{:rule :real-intake-frozen
+      :detail "open legal items in docs/legal/data-handling.md; example subjects only"}]))
+
 (defn check
   "Censors a verification `proposal` (kyc-actor.verifier's real engine
    fan-out result) against the policy tables. Returns
@@ -81,11 +111,15 @@
                   correction request. A human decides.
    - :ok?       — clean AND not escalating: safe to auto-approve."
   [request proposal]
-  (let [hard (into [] (concat (sanctions-violations proposal)
+  (let [hard (into [] (concat (intake-violations request)
+                               (sanctions-violations proposal)
+                               (stale-watchlist-violations request proposal)
+                               (document-violations request proposal)
                                (liveness-violations request proposal)
                                (accreditation-claim-violations proposal)))
         conf (:confidence proposal 0.0)
-        low? (< conf confidence-floor)
+        low? (or (< conf confidence-floor)
+                 (and (= :case/approve (:op request)) (not= :verified (:ekyc-status proposal))))
         pep? (boolean (:pep? proposal))
         correction? (= :correction/request (:op request))
         hard? (boolean (seq hard))]
