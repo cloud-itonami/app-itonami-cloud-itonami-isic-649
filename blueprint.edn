@@ -13,7 +13,7 @@
  face-liveness, face-match (stub, always :review) via
  ekyc-native-provider and watchlist-screen (OFAC SDN + UN Consolidated
  List), censored by an independent VerificationGovernor
- (src/kyc_actor/policy.cljk: sanctions-hard-gate,
+ (src/kyc_actor/policy.cljc: sanctions-hard-gate,
  liveness-required-gate, accreditation-claim-gate HARD; confidence
  floor and PEP flag escalate), a langgraph-clj StateGraph with
  human-in-the-loop approval and an append-only ledger. A self-built

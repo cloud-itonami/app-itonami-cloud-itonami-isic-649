@@ -6,10 +6,11 @@
 
    The Ed25519 seed never leaves this namespace: callers get a DID, a graph
    name and a function that mints a session. Where the seed is kept is a
-   `SeedStore`. A deployment passes one backed by its key custody (an OS
-   keychain, kagitaba); without one the seed is kept in a file that only its
-   owner can read, `.kyc-actor/identity.edn` (gitignored, never committed),
-   and a file anyone else could have read or replaced is refused.
+   `SeedStore`. On macOS that is the login keychain. Elsewhere, and where an
+   identity file already exists, it is a file that only its owner can read,
+   `.kyc-actor/identity.edn` (gitignored, never committed); a file anyone else
+   could have read or replaced is refused. A deployment can pass a store backed
+   by its own key custody, such as kagitaba.
 
    Streamlined port of gftdcojp/cloud-itonami's `cloud_itonami/identity.clj`
    (ADR-2607141700) — same architecture (own seed, atomic
@@ -18,7 +19,7 @@
    no itonami.cloud-specific audience — this actor only needs to
    authenticate to kotobase.net, not the itonami.cloud ops plane the
    original module also serves). JVM-only (java.security.SecureRandom /
-   java.time / java.nio.file), not .cljc — a local operator tool, not
+   java.time / java.nio.file) in spite of the .cljc name — a local operator tool, not
    edge/browser code, matching the original's own scoping."
   (:require [kotoba.bytes :as kbytes] [kotoba.lang.edn :as edn]
             [clojure.java.io :as io]
@@ -133,6 +134,56 @@
             (finally (Files/deleteIfExists temp))))
         (read-seed this)))))
 
+(def ^:private security-tool "/usr/bin/security")
+(def ^:private keychain-item ["-a" "identity" "-s" "cloud-itonami.kyc-actor"])
+(def ^:private keychain-item-not-found 44)
+
+(defn- run-security
+  "Run macOS `security` with `args` and `input` on its standard input."
+  [args input]
+  (let [process (.start (doto (ProcessBuilder. ^java.util.List (into [security-tool] args))
+                          (.redirectError java.lang.ProcessBuilder$Redirect/DISCARD)))]
+    (with-open [in (.getOutputStream process)]
+      (.write in (kbytes/utf8-bytes input)))
+    (let [out (slurp (.getInputStream process))]
+      {:exit (.waitFor process) :out out})))
+
+(defn keychain-seed-store
+  "Keeps the seed in the login keychain of macOS. The seed goes to `security` on
+   its standard input, because other users can see the arguments of a process.
+   An existing item is never replaced. A keychain that is locked or does not
+   answer is refused, not taken as \"no identity yet\", and there is no fallback
+   to a file. Programs of the same user can still ask `security` for the item.
+
+   `run` is `(fn [args input] {:exit n :out string})`."
+  ([] (keychain-seed-store run-security))
+  ([run]
+   (reify SeedStore
+     (read-seed [_]
+       (let [{:keys [exit out]} (run (into ["find-generic-password"] (conj keychain-item "-w")) "")
+             seed-hex (str/trim (str out))]
+         (cond
+           (= keychain-item-not-found exit) nil
+           (not (zero? exit)) (refuse :keychain-unavailable "The keychain did not give an answer" security-tool)
+           (re-matches #"[0-9a-f]{64}" seed-hex) seed-hex
+           :else (refuse :damaged "The keychain item is not a seed" security-tool))))
+     (create-seed! [this seed-hex]
+       ;; `security -i` does not report whether its command worked. Reading the
+       ;; item back does, and also finds the seed of a faster writer.
+       (run ["-i"] (str (str/join " " (concat ["add-generic-password"] keychain-item ["-w" seed-hex])) "\n"))
+       (or (read-seed this)
+           (refuse :keychain-unavailable "The keychain did not keep the seed" security-tool))))))
+
+(defn default-seed-store
+  "The keychain on macOS, a file elsewhere. A file that already exists stays in
+   use, so that the actor keeps its DID; move it away to change to the keychain
+   with a new DID, and revoke the old one."
+  ([] (default-seed-store identity-path (System/getProperty "os.name") run-security))
+  ([^java.io.File file os-name run]
+   (if (and (= "Mac OS X" os-name) (nil? (attributes (.toPath (.getAbsoluteFile file)))))
+     (keychain-seed-store run)
+     (file-seed-store file))))
+
 (defn- graph-name
   "This actor's own graph: the key-derived IPNS name of its Ed25519
    public key. Pure function of `seed-hex`, never persisted (recomputed on
@@ -143,12 +194,12 @@
 (defn load-or-create-identity!
   "Load this actor's identity, or create and keep a new one. `store` is a
    `SeedStore` or a file for `file-seed-store`; it defaults to
-   `.kyc-actor/identity.edn`.
+   `default-seed-store`.
 
    Returns {:did :graph :mint}. `:mint` signs a session with the seed; the seed
    itself is not in the result, so logging or returning the identity cannot
    expose it."
-  ([] (load-or-create-identity! identity-path))
+  ([] (load-or-create-identity! (default-seed-store)))
   ([store]
    (let [store (if (instance? java.io.File store) (file-seed-store store) store)
          seed-hex (or (read-seed store) (create-seed! store (ed/hexify (random-seed))))

@@ -107,3 +107,57 @@
         a (identity/load-or-create-identity! vault)]
     (is (= (:did a) (:did (identity/load-or-create-identity! vault))))
     (is (= (:did a) (ed/did-key-from-seed (ed/unhex @kept))))))
+
+;; Stands in for macOS `security`: the tests must not touch a real keychain.
+(defn- stand-in-keychain [item calls]
+  (fn [args input]
+    (swap! calls conj {:args args :input input})
+    (if (= ["-i"] args)
+      (let [[_ seed] (re-matches #"add-generic-password -a identity -s cloud-itonami\.kyc-actor -w ([0-9a-f]{64})\n" input)]
+        (swap! item #(or % seed))
+        {:exit 0 :out ""})
+      (if-let [seed @item] {:exit 0 :out (str seed "\n")} {:exit 44 :out ""}))))
+
+(deftest the-keychain-keeps-one-seed-and-no-process-argument-shows-it
+  (let [item (atom nil) calls (atom [])
+        store (identity/keychain-seed-store (stand-in-keychain item calls))
+        a (identity/load-or-create-identity! store)]
+    (is (= (:did a) (:did (identity/load-or-create-identity! store))))
+    (is (= (:did a) (ed/did-key-from-seed (ed/unhex @item))))
+    (is (= 1 (count (filter #(= ["-i"] (:args %)) @calls))) "written once")
+    (is (not-any? #(str/includes? (pr-str (:args %)) @item) @calls))))
+
+(deftest the-seed-of-a-faster-writer-wins
+  (let [item (atom nil)
+        run (stand-in-keychain item (atom []))
+        other (apply str (repeat 64 "a"))
+        store (identity/keychain-seed-store
+               (fn [args input] (when (= ["-i"] args) (reset! item other)) (run args input)))]
+    (is (= (ed/did-key-from-seed (ed/unhex other)) (:did (identity/load-or-create-identity! store))))))
+
+(deftest a-keychain-that-does-not-work-is-refused-and-nothing-is-written
+  (doseq [exit [1 36 51 128]]
+    (let [calls (atom [])
+          store (identity/keychain-seed-store (fn [args _] (swap! calls conj args) {:exit exit :out ""}))]
+      (is (= :keychain-unavailable (reason #(identity/load-or-create-identity! store))) exit)
+      (is (= 1 (count @calls)) "only the read")))
+  (is (= :keychain-unavailable
+         (reason #(identity/load-or-create-identity!
+                   (identity/keychain-seed-store
+                    (fn [args _] {:exit (if (= ["-i"] args) 0 44) :out ""})))))
+      "the item was not kept")
+  (is (= :damaged (reason #(identity/load-or-create-identity!
+                            (identity/keychain-seed-store (constantly {:exit 0 :out "not a seed\n"})))))))
+
+(deftest macos-uses-the-keychain-unless-an-identity-file-exists
+  (let [item (atom nil) calls (atom [])
+        run (stand-in-keychain item calls)
+        did (fn [file os] (:did (identity/load-or-create-identity! (identity/default-seed-store file os run))))
+        path (temp-path)]
+    (is (= (did path "Mac OS X") (ed/did-key-from-seed (ed/unhex @item))))
+    (is (not (.exists ^java.io.File path)) "no file next to the keychain")
+    (let [before (count @calls)
+          linux (did path "Linux")]
+      (is (.exists ^java.io.File path))
+      (is (= linux (did path "Mac OS X")) "the DID stays")
+      (is (= before (count @calls)) "the keychain is not asked"))))
