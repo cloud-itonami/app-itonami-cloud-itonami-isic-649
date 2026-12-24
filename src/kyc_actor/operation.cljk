@@ -22,6 +22,7 @@
   (:require [langgraph.graph :as g]
             [langgraph.checkpoint :as cp]
             [kyc-actor.verifier :as verifier]
+            [kyc-actor.intake :as intake]
             [kyc-actor.policy :as policy]
             [kyc-actor.phase :as phase]
             [kyc-actor.store :as store]))
@@ -62,7 +63,13 @@
       ;; commits or discloses anything itself.
       (g/add-node :verify
         (fn [{:keys [request]}]
-          (let [p (verifier/-verify verifier request)]
+          ;; Evidence comes from the store unless the caller attached it. It is
+          ;; not put into the graph state: the checkpointer keeps every state.
+          (let [p (if (intake/refused? (:subject request))
+                    {:confidence 0.0 :summary "not verified: real intake is frozen"}
+                    (verifier/-verify verifier
+                                      (update request :evidence
+                                              #(or % (store/evidence-request store (:case-id request))))))]
             {:proposal p
              :audit [{:t :verify-proposal :case-id (:case-id request) :summary (:summary p)}]})))
 
@@ -115,7 +122,8 @@
       (g/add-node :commit
         (fn [{:keys [request proposal]}]
           (store/update-case! store (:case-id request)
-            #(assoc % :case/status :approved :case/disposition :commit :case/proposal proposal))
+            #(assoc (store/purge-evidence-content %)
+                    :case/status :approved :case/disposition :commit :case/proposal proposal))
           (let [f (commit-fact request proposal)]
             (store/append-ledger! store f)
             {:audit [f]})))
@@ -124,7 +132,7 @@
       (g/add-node :hold
         (fn [{:keys [request audit]}]
           (store/update-case! store (:case-id request)
-            #(assoc % :case/status :held :case/disposition :hold))
+            #(assoc (store/purge-evidence-content %) :case/status :held :case/disposition :hold))
           (when-let [hf (last (filter #(#{:policy-hold :approval-rejected} (:t %)) audit))]
             (store/append-ledger! store (assoc hf :disposition :hold)))
           {}))

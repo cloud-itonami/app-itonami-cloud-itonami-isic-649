@@ -2,9 +2,14 @@
   "CACAO/did:key self-mint identity for this actor — minted and held in the
    actor's OWN runtime (AGENTS.md's kotoba-server section: an actor
    authenticates with its own key, never a shared operator secret), so
-   this actor can authenticate to kotobase.net as itself. Persists the raw
-   Ed25519 seed at `.kyc-actor/identity.edn` (gitignored, never
-   committed).
+   this actor can authenticate to kotobase.net as itself.
+
+   The Ed25519 seed never leaves this namespace: callers get a DID, a graph
+   name and a function that mints a session. Where the seed is kept is a
+   `SeedStore`. A deployment passes one backed by its key custody (an OS
+   keychain, kagitaba); without one the seed is kept in a file that only its
+   owner can read, `.kyc-actor/identity.edn` (gitignored, never committed),
+   and a file anyone else could have read or replaced is refused.
 
    Streamlined port of gftdcojp/cloud-itonami's `cloud_itonami/identity.clj`
    (ADR-2607141700) — same architecture (own seed, atomic
@@ -22,7 +27,10 @@
             [ed25519.core :as ed]
             [ipns.core :as ipns])
   (:import (java.security SecureRandom)
-           (java.nio.file Files StandardOpenOption FileAlreadyExistsException)
+           (java.nio.channels Channels)
+           (java.nio.file Files LinkOption OpenOption Path StandardOpenOption
+                          FileAlreadyExistsException NoSuchFileException)
+           (java.nio.file.attribute FileAttribute PosixFileAttributes PosixFilePermissions)
            (java.time Instant ZoneOffset)
            (java.time.format DateTimeFormatter)))
 
@@ -45,10 +53,85 @@
   [^Instant instant]
   (.format iso-formatter (.atZone instant ZoneOffset/UTC)))
 
-(defn- read-identity [^java.io.File path]
-  (let [content (slurp path)]
-    (when-not (str/blank? content)
-      (edn/read-string content))))
+(defprotocol SeedStore
+  (read-seed [store] "The stored seed as 64 hex digits, or nil when there is none yet.")
+  (create-seed! [store seed-hex]
+    "Keep `seed-hex` unless a seed already exists. Returns the seed that is kept."))
+
+(defn- refuse [reason message path]
+  (throw (ex-info message {:kyc-actor.identity/reason reason :path (str path)})))
+
+(def ^:private no-follow (into-array LinkOption [LinkOption/NOFOLLOW_LINKS]))
+(def ^:private no-attributes (into-array FileAttribute []))
+(def ^:private dir-mode "rwx------")
+(def ^:private file-mode "rw-------")
+
+(defn- mode-attribute [mode]
+  (into-array FileAttribute
+              [(PosixFilePermissions/asFileAttribute (PosixFilePermissions/fromString mode))]))
+
+(defn- attributes ^PosixFileAttributes [^Path path]
+  (try (Files/readAttributes path PosixFileAttributes no-follow)
+       (catch NoSuchFileException _ nil)))
+
+(defn- check-private!
+  "Refuse `path` unless it is the expected kind (a symbolic link is not), and
+   its mode gives nothing to anyone but the owner."
+  [^Path path kind]
+  (let [attrs (attributes path)
+        mode (set (map str (.permissions attrs)))]
+    (when-not (if (= :directory kind) (.isDirectory attrs) (.isRegularFile attrs))
+      (refuse :not-a-plain-path "Identity path is a link or not the expected kind" path))
+    (when (some #(or (str/starts-with? % "GROUP_") (str/starts-with? % "OTHERS_")) mode)
+      (refuse :readable-by-others
+              (str "Others could have read this identity. Rotate it: move it away, start again "
+                   "to create a new one, and revoke the old DID. Only when nobody else can "
+                   "have read it, restrict the directory to 0700 and the file to 0600 instead.")
+              path))))
+
+(defn- slurp-no-follow [^Path path]
+  (with-open [channel (Files/newByteChannel
+                       path (into-array OpenOption [StandardOpenOption/READ LinkOption/NOFOLLOW_LINKS]))]
+    (slurp (Channels/newInputStream channel))))
+
+(defn- parse-seed [^Path path content]
+  (let [{:keys [seed-hex did]} (try (edn/read-string content) (catch Exception _ nil))]
+    (when-not (and (string? seed-hex) (re-matches #"[0-9a-f]{64}" seed-hex)
+                   (= did (ed/did-key-from-seed (ed/unhex seed-hex))))
+      (refuse :damaged "Identity file is empty, damaged or names another DID" path))
+    seed-hex))
+
+(defn file-seed-store
+  "Keeps the seed in `path`: directory 0700, file 0600. The file is written in
+   full under another name and then linked into place, so it is never readable
+   by others, never half written, and the first of two writers wins. Needs a
+   file system with POSIX permissions; without one it throws."
+  [^java.io.File file]
+  (let [path (.toPath (.getAbsoluteFile file))
+        dir (.getParent path)]
+    (reify SeedStore
+      (read-seed [_]
+        (when (attributes dir)
+          (check-private! dir :directory)
+          (when (attributes path)
+            (check-private! path :file)
+            (parse-seed path (slurp-no-follow path)))))
+      (create-seed! [this seed-hex]
+        (when-not (attributes dir)
+          (some-> (.getParent dir) (Files/createDirectories no-attributes))
+          (try (Files/createDirectory dir (mode-attribute dir-mode))
+               (catch FileAlreadyExistsException _ nil)))
+        (check-private! dir :directory)
+        (let [temp (Files/createTempFile dir "identity" ".tmp" (mode-attribute file-mode))]
+          (try
+            (Files/write temp (kbytes/utf8-bytes
+                               (pr-str {:seed-hex seed-hex
+                                        :did (ed/did-key-from-seed (ed/unhex seed-hex))}))
+                         (into-array OpenOption [StandardOpenOption/WRITE]))
+            (try (Files/createLink path temp)
+                 (catch FileAlreadyExistsException _ nil))
+            (finally (Files/deleteIfExists temp))))
+        (read-seed this)))))
 
 (defn- graph-name
   "This actor's own graph: the key-derived IPNS name of its Ed25519
@@ -58,35 +141,21 @@
   (ipns/pubkey->name (ed/pubkey-from-seed (ed/unhex seed-hex))))
 
 (defn load-or-create-identity!
-  "Load this actor's persisted identity, or generate + persist a new one.
-   Returns {:seed-hex :did :graph}. :seed-hex is the private signing key —
-   `.kyc-actor/` MUST stay gitignored (see .gitignore).
+  "Load this actor's identity, or create and keep a new one. `store` is a
+   `SeedStore` or a file for `file-seed-store`; it defaults to
+   `.kyc-actor/identity.edn`.
 
-   First-time bootstrap is a check-then-act race handled the same way the
-   original module documents: `Files/write`'s CREATE_NEW option fails
-   atomically (OS-level) if another process already created the file
-   between this process's .exists check and its own write — the loser
-   catches that and re-reads the winner's identity instead of both
-   processes ending up with a different seed than what's actually
-   persisted. `path` defaults to `.kyc-actor/identity.edn`; tests pass a
-   temp path instead of touching the real gitignored one."
+   Returns {:did :graph :mint}. `:mint` signs a session with the seed; the seed
+   itself is not in the result, so logging or returning the identity cannot
+   expose it."
   ([] (load-or-create-identity! identity-path))
-  ([^java.io.File path]
-   (let [identity (if (.exists path)
-                    (read-identity path)
-                    (let [seed (random-seed)
-                          seed-hex (ed/hexify seed)
-                          did (ed/did-key-from-seed seed)
-                          identity {:seed-hex seed-hex :did did}]
-                      (io/make-parents path)
-                      (try
-                        (Files/write (.toPath path)
-                                     (kbytes/utf8-bytes (pr-str identity))
-                                     (into-array StandardOpenOption [StandardOpenOption/CREATE_NEW]))
-                        identity
-                        (catch FileAlreadyExistsException _
-                          (read-identity path)))))]
-     (assoc identity :graph (graph-name (:seed-hex identity))))))
+  ([store]
+   (let [store (if (instance? java.io.File store) (file-seed-store store) store)
+         seed-hex (or (read-seed store) (create-seed! store (ed/hexify (random-seed))))
+         seed (ed/unhex seed-hex)]
+     {:did (ed/did-key-from-seed seed)
+      :graph (graph-name seed-hex)
+      :mint (fn [claims] (:cacao-b64 (cacao/mint (assoc claims :seed seed))))})))
 
 (defn mint-kotobase-session
   "Mint a kotobase.net CACAO from this actor's own seed, scoped to
@@ -95,19 +164,16 @@
    (the pod enforces aud == its configured node did and rejects a
    mismatch)."
   ([identity resources] (mint-kotobase-session identity resources {}))
-  ([{:keys [seed-hex]} resources {:keys [aud ttl-seconds] :or {aud default-kotobase-aud ttl-seconds (* 24 3600)}}]
-   (let [now (Instant/now)
-         exp (.plusSeconds now ttl-seconds)]
-     (:cacao-b64
-      (cacao/mint {:seed (ed/unhex seed-hex)
-                   :aud aud
-                   :iat (iso now)
-                   :exp (iso exp)
-                   :nonce (str (random-uuid))
-                   :resources resources})))))
+  ([{:keys [mint]} resources {:keys [aud ttl-seconds] :or {aud default-kotobase-aud ttl-seconds (* 24 3600)}}]
+   (let [now (Instant/now)]
+     (mint {:aud aud
+            :iat (iso now)
+            :exp (iso (.plusSeconds now ttl-seconds))
+            :nonce (str (random-uuid))
+            :resources resources}))))
 
 (defn -main [& _]
   (let [identity (load-or-create-identity!)]
     (println "did:  " (:did identity))
     (println "graph:" (:graph identity))
-    (println "(private key stays in .kyc-actor/identity.edn, gitignored -- never printed here)")))
+    (println "(the private key is never printed)")))

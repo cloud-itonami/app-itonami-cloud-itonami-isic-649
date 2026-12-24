@@ -45,7 +45,10 @@ kbb -M:identity
 ```
 
 Mints/loads this actor's own Ed25519 identity at
-`.kyc-actor/identity.edn` (gitignored — never commit this file). See
+`.kyc-actor/identity.edn` (gitignored — never commit this file). The file is
+0600 in a 0700 directory. An identity made by an earlier version usually has
+looser modes and is refused: treat its seed as exposed, move the directory
+away, run the command again for a new identity and revoke the old DID. See
 `kyc-actor.identity`'s module doc for `mint-kotobase-session`.
 
 ## Human review

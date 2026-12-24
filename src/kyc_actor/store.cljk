@@ -39,10 +39,28 @@
   {:case/id id
    :case/subject subject ; {:subject/id "did:..." :subject/name "..." (optional, self-declared)}
    :case/status :intake
-   :case/evidence {} ; check-kind -> {:evidence-ref ...}, opaque refs only, never raw bytes
+   :case/evidence {} ; check-kind -> {:evidence-ref ...}; :content only until the case is decided
    :case/disposition nil
    :case/created-at (:created-at opts)
    :case/updated-at (:created-at opts)})
+
+(defn evidence-request
+  "The verifier's :evidence input for a case, from what is stored now."
+  [store id]
+  (let [evidence (:case/evidence (case-by-id store id))]
+    {:refs (into {} (map (fn [[k v]] [k (:evidence-ref v)])) evidence)
+     :content-by-ref (into {} (keep (fn [[_ v]]
+                                      (when (contains? v :content) [(:evidence-ref v) (:content v)])))
+                           evidence)}))
+
+(defn purge-evidence-content
+  "A case without the evidence content it was decided on. The references stay,
+   so the ledger still says what was looked at. The ledger itself has no
+   removal operation."
+  [case]
+  (cond-> case
+    (:case/evidence case)
+    (update :case/evidence update-vals #(dissoc % :content))))
 
 ;; ───────────────────────── MemStore ─────────────────────────
 

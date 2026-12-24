@@ -31,6 +31,14 @@ business actor. It is explicitly **not**:
 policy.cljc`) is a technical control blocking any *proposal* text from
 claiming otherwise — it does not itself constitute a compliance program.
 
+## Until these items are closed
+
+Real intake is frozen. `kyc-actor.intake` accepts only subjects under
+`did:example:`, `kyc-actor.api` stores nothing for anyone else, and
+`kyc-actor.policy` holds such a case with no override. Closing an item means
+changing this document and `kyc-actor.intake/open-legal-items` together; a test
+compares the two.
+
 ## Open items
 
 - `[CONFIRM: does this actor's self-declared account-tier mechanism (no
@@ -67,6 +75,9 @@ claiming otherwise — it does not itself constitute a compliance program.
   `kyc-actor.store`'s module doc). Durable custody is a deployment
   concern (`ekyc.adapters.kagi-custody` is the intended, existing seam —
   see `kotoba-lang/ekyc-native-provider`'s own README).
+- Submitted evidence content (document lines, liveness frames) is kept in the
+  case only until the case is committed or held, then removed; the references
+  stay. This is not an answer to the retention question above.
 - The append-only ledger (`kyc-actor.store/ledger`) records who decided
   what, on what basis, at what confidence — a real audit trail exists to
   hand to counsel/a regulator, even though this document does not resolve
